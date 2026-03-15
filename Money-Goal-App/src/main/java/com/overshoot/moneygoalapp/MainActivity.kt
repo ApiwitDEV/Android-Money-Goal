@@ -42,8 +42,8 @@ import org.koin.core.qualifier.qualifier
 class MainActivity : ComponentActivity() {
 
     private val internetConnectivity by inject<InternetConnectivity>()
-    private val flutterMainExecutor by inject<FlutterInterface>(qualifier = qualifier("main"))
-    private val flutterTestExecutor by inject<FlutterInterface>(qualifier = qualifier("test"))
+//    private val flutterMainExecutor by inject<FlutterInterface>(qualifier = qualifier("main"))
+//    private val flutterTestExecutor by inject<FlutterInterface>(qualifier = qualifier("test"))
 
     private val notificationViewModel by viewModel<NotificationViewModel>()
     private val signInViewModel by viewModel<SignInViewModel>()
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        flutterMainExecutor.executeDartAndCache()
+//        flutterMainExecutor.executeDartAndCache()
         askNotificationPermission()
 //        Firebase.messaging.subscribeToTopic("A")
 //        FirebaseMessaging.getInstance().token.addOnCompleteListener(
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                         finish()
                     },
                     xxx = {
-                        flutterMainExecutor.startFlutterActivity(this)
+//                        flutterMainExecutor.startFlutterActivity(this)
                     }
                 )
 
@@ -170,8 +170,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onRestart() {
-        flutterMainExecutor.clearCache()
-        flutterMainExecutor.executeDartAndCache()
+//        flutterMainExecutor.clearCache()
+//        flutterMainExecutor.executeDartAndCache()
         super.onRestart()
     }
 

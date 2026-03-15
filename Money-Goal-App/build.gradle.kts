@@ -11,7 +11,7 @@ plugins {
 
 android {
     namespace = "com.overshoot.moneygoalapp"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.overshoot.moneygoalapp"
@@ -132,12 +132,12 @@ dependencies {
     // https://firebase.google.com/docs/android/setup#available-libraries
 }
 
-dependencies {
-    // ...
-    debugImplementation(libs.flutter.debug)
-    releaseImplementation(libs.flutter.release)
-    add("profileImplementation", "com.overshoot.money_goal_flutter_module:flutter_profile:1.0")
-}
+//dependencies {
+//    // ...
+//    debugImplementation(libs.flutter.debug)
+//    releaseImplementation(libs.flutter.release)
+//    add("profileImplementation", "com.overshoot.money_goal_flutter_module:flutter_profile:1.0")
+//}
 
 //ML
 dependencies {
