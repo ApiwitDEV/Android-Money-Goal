@@ -23,7 +23,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -36,56 +43,107 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.overshoot.moneygoalapp.component.home.uistatemodel.GoalItemUIState
-import com.overshoot.moneygoalapp.component.home.uistatemodel.GoalPeriodItemUIState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.firebase.auth.FirebaseAuth
+import com.overshoot.domain.model.TransactionResult
+import com.overshoot.moneygoalapp.component.home.stateholder.viewmodel.HomeTransactionViewModel
+import com.overshoot.moneygoalapp.theme.CategoryBills
+import com.overshoot.moneygoalapp.theme.CategoryFood
+import com.overshoot.moneygoalapp.theme.CategoryOthers
+import com.overshoot.moneygoalapp.theme.CategoryShopping
+import com.overshoot.moneygoalapp.theme.CategoryTransport
 import com.overshoot.moneygoalapp.theme.MoneyGoalTheme
+import org.koin.androidx.compose.koinViewModel
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
     goToDashboard: () -> Unit,
     openGoalSheet: () -> Unit,
-    goalPeriodList: List<GoalPeriodItemUIState>,
-    successGoalList: List<GoalItemUIState>,
-    failGoalList: List<GoalItemUIState>,
+    goalPeriodList: List<Any>,
+    successGoalList: List<Any>,
+    failGoalList: List<Any>,
     selectedGoalPeriod: String,
     onSelectPeriod: (String) -> Unit,
     onClickGoal: (Int) -> Unit,
-    openAddTransactionSheet: () -> Unit
+    openAddTransactionSheet: () -> Unit,
+    homeTransactionViewModel: HomeTransactionViewModel = koinViewModel()
 ) {
+    val transactions by homeTransactionViewModel.allTransactions.collectAsStateWithLifecycle()
+    val totalSpent by homeTransactionViewModel.totalSpentThisMonth.collectAsStateWithLifecycle()
+    val categorySpending by homeTransactionViewModel.categorySpending.collectAsStateWithLifecycle()
+    val monthlyBudget by homeTransactionViewModel.monthlyBudget.collectAsStateWithLifecycle()
+    val daysLeft = homeTransactionViewModel.getDaysLeftInMonth()
+
+    val userName = FirebaseAuth.getInstance().currentUser?.displayName
+        ?.takeIf { it.isNotBlank() } ?: "there"
+
+    val remaining = (monthlyBudget - totalSpent).coerceAtLeast(0.0)
+    val usedPercent = if (monthlyBudget > 0) (totalSpent / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f
+
+    val now = LocalDate.now()
+    val monthLabel = "${now.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${now.year}"
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        homeTransactionViewModel.budgetAlert.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = Color(0xFFE53935),
+                    contentColor = Color.White
+                )
+            }
+        },
+        containerColor = Color.Transparent
+    ) { _ ->
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
-            HomeHeader(onAddClick = openAddTransactionSheet)
+            HomeHeader(userName = userName, onAddClick = openAddTransactionSheet)
         }
         item {
             BudgetCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                totalSpent = 2847.0,
-                budget = 3500.0,
-                remaining = 653.0,
-                usedPercent = 0.813f,
-                daysLeft = 9
+                totalSpent = totalSpent,
+                budget = monthlyBudget,
+                remaining = remaining,
+                usedPercent = usedPercent,
+                daysLeft = daysLeft
             )
         }
         item { Spacer(modifier = Modifier.height(16.dp)) }
         item {
-            SpendingByCategoryCard(modifier = Modifier.padding(horizontal = 16.dp))
+            SpendingByCategoryCard(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                categorySpending = categorySpending,
+                monthLabel = monthLabel
+            )
         }
         item { Spacer(modifier = Modifier.height(16.dp)) }
         item {
             RecentTransactionsCard(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                transactions = successGoalList,
+                transactions = transactions.filter { it.type == "Expense" }.take(5),
                 onViewAll = goToDashboard
             )
         }
     }
+    } // end Scaffold
 }
 
 @Composable
-private fun HomeHeader(onAddClick: () -> Unit) {
+private fun HomeHeader(userName: String, onAddClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -95,7 +153,7 @@ private fun HomeHeader(onAddClick: () -> Unit) {
     ) {
         Column {
             Text(
-                text = "Hello, Sarah! \uD83D\uDC4B",
+                text = "Hello, $userName! \uD83D\uDC4B",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
@@ -171,7 +229,7 @@ private fun BudgetCard(
                     }
                 }
                 Text(
-                    text = "\$${String.format("%,.0f", totalSpent)}",
+                    text = "\$${String.format("%,.2f", totalSpent)}",
                     fontSize = 36.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -181,51 +239,55 @@ private fun BudgetCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Budget: \$${String.format("%,.0f", budget)}",
+                        text = if (budget > 0) "Budget: \$${String.format("%,.0f", budget)}" else "No budget set",
                         fontSize = 13.sp,
                         color = Color.White.copy(alpha = 0.8f)
                     )
-                    Text(
-                        text = "Remaining: \$${String.format("%,.0f", remaining)}",
-                        fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.8f)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(
-                            Color.White.copy(alpha = 0.25f),
-                            shape = RoundedCornerShape(3.dp)
+                    if (budget > 0) {
+                        Text(
+                            text = "Remaining: \$${String.format("%,.0f", remaining)}",
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.8f)
                         )
-                ) {
+                    }
+                }
+                if (budget > 0) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(usedPercent)
+                            .fillMaxWidth()
                             .height(6.dp)
                             .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFF1A0050), Color(0xFFAA88FF))
-                                ),
+                                Color.White.copy(alpha = 0.25f),
                                 shape = RoundedCornerShape(3.dp)
                             )
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "${(usedPercent * 100).toInt()}% used",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = "$daysLeft days left",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.7f)
-                    )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(usedPercent)
+                                .height(6.dp)
+                                .background(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(Color(0xFF1A0050), Color(0xFFAA88FF))
+                                    ),
+                                    shape = RoundedCornerShape(3.dp)
+                                )
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${(usedPercent * 100).toInt()}% used",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                        Text(
+                            text = "$daysLeft days left",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
+                    }
                 }
             }
         }
@@ -235,19 +297,46 @@ private fun BudgetCard(
 private data class CategoryData(
     val name: String,
     val color: Color,
-    val amount: Int,
+    val amount: Double,
     val percent: Int
 )
 
-@Composable
-private fun SpendingByCategoryCard(modifier: Modifier = Modifier) {
-    val categories = listOf(
-        CategoryData("Food", Color(0xFFFF4444), 1150, 40),
-        CategoryData("Transport", Color(0xFF4488FF), 680, 24),
-        CategoryData("Bills", Color(0xFF44CC44), 520, 18),
-        CategoryData("Shopping", Color(0xFFFFCC44), 350, 12),
-        CategoryData("Others", Color(0xFF999999), 147, 6),
+private fun buildCategoryData(spending: Map<String, Double>): List<CategoryData> {
+    val colorMap = mapOf(
+        "Food" to CategoryFood,
+        "Transport" to CategoryTransport,
+        "Bills" to CategoryBills,
+        "Shopping" to CategoryShopping
     )
+    val total = spending.values.sum().takeIf { it > 0 } ?: 1.0
+    return spending.entries.sortedByDescending { it.value }.map { (name, amount) ->
+        CategoryData(
+            name = name,
+            color = colorMap[name] ?: CategoryOthers,
+            amount = amount,
+            percent = ((amount / total) * 100).toInt()
+        )
+    }
+}
+
+@Composable
+private fun SpendingByCategoryCard(
+    modifier: Modifier = Modifier,
+    categorySpending: Map<String, Double>,
+    monthLabel: String
+) {
+    val categories = if (categorySpending.isEmpty()) {
+        listOf(
+            CategoryData("Food", CategoryFood, 0.0, 0),
+            CategoryData("Transport", CategoryTransport, 0.0, 0),
+            CategoryData("Bills", CategoryBills, 0.0, 0),
+            CategoryData("Shopping", CategoryShopping, 0.0, 0),
+            CategoryData("Others", CategoryOthers, 0.0, 0),
+        )
+    } else {
+        buildCategoryData(categorySpending)
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -273,7 +362,7 @@ private fun SpendingByCategoryCard(modifier: Modifier = Modifier) {
                     color = Color(0xFFF0F0F0)
                 ) {
                     Text(
-                        text = "January 2025",
+                        text = monthLabel,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         fontSize = 12.sp,
                         color = Color.Gray
@@ -304,7 +393,7 @@ private fun SpendingByCategoryCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun DonutChart(modifier: Modifier = Modifier, categories: List<CategoryData>) {
-    val total = categories.sumOf { it.amount }.toFloat()
+    val total = categories.sumOf { it.amount }.toFloat().takeIf { it > 0f } ?: 1f
     Canvas(modifier = modifier) {
         val strokeWidth = 28.dp.toPx()
         val diameter = size.minDimension - strokeWidth
@@ -313,18 +402,33 @@ private fun DonutChart(modifier: Modifier = Modifier, categories: List<CategoryD
         var startAngle = -90f
         val gapAngle = 4f
 
-        categories.forEach { category ->
-            val sweepAngle = (category.amount / total) * 360f - gapAngle
+        val hasData = categories.any { it.amount > 0.0 }
+        if (!hasData) {
             drawArc(
-                color = category.color,
-                startAngle = startAngle,
-                sweepAngle = sweepAngle,
+                color = Color(0xFFE0E0E0),
+                startAngle = 0f,
+                sweepAngle = 360f,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
-            startAngle += sweepAngle + gapAngle
+        } else {
+            categories.forEach { category ->
+                val sweepAngle = (category.amount.toFloat() / total) * 360f - gapAngle
+                if (sweepAngle > 0f) {
+                    drawArc(
+                        color = category.color,
+                        startAngle = startAngle,
+                        sweepAngle = sweepAngle,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
+                    startAngle += sweepAngle + gapAngle
+                }
+            }
         }
     }
 }
@@ -349,7 +453,7 @@ private fun CategoryRow(category: CategoryData) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = "\$${category.amount}",
+                text = "\$${String.format("%,.0f", category.amount)}",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.Black
@@ -362,7 +466,7 @@ private fun CategoryRow(category: CategoryData) {
 @Composable
 private fun RecentTransactionsCard(
     modifier: Modifier = Modifier,
-    transactions: List<GoalItemUIState>,
+    transactions: List<TransactionResult>,
     onViewAll: () -> Unit
 ) {
     Card(
@@ -387,19 +491,19 @@ private fun RecentTransactionsCard(
                 }
             }
             if (transactions.isEmpty()) {
-                listOf(
-                    Triple("Starbucks Coffee", "Food \u00b7 Today", "-\$8.75"),
-                    Triple("Netflix", "Bills \u00b7 Yesterday", "-\$15.99"),
-                    Triple("Salary", "Income \u00b7 Mar 1", "+\$3,500.00"),
-                ).forEach { (name, subtitle, amount) ->
-                    TransactionItem(name = name, subtitle = subtitle, amount = amount)
-                }
+                Text(
+                    text = "No transactions yet",
+                    fontSize = 14.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
             } else {
-                transactions.forEach { item ->
+                transactions.forEach { transaction ->
                     TransactionItem(
-                        name = item.name,
-                        subtitle = "${item.objective} \u00b7 ${item.period}",
-                        amount = "-\$${item.target}"
+                        name = transaction.name ?: "Unknown",
+                        subtitle = "${transaction.categoryName?.takeIf { it != "null" } ?: "Others"} \u00b7 ${transaction.id?.take(10) ?: ""}",
+                        amount = "-\$${String.format("%,.2f", transaction.moneyAmount ?: 0.0)}",
+                        isIncome = transaction.type == "Income"
                     )
                 }
             }
@@ -408,7 +512,7 @@ private fun RecentTransactionsCard(
 }
 
 @Composable
-private fun TransactionItem(name: String, subtitle: String, amount: String) {
+private fun TransactionItem(name: String, subtitle: String, amount: String, isIncome: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -426,7 +530,11 @@ private fun TransactionItem(name: String, subtitle: String, amount: String) {
                     .background(Color(0xFFF5F5F5), shape = RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = name.first().toString(), fontSize = 18.sp, color = Color.DarkGray)
+                Text(
+                    text = name.firstOrNull()?.toString() ?: "?",
+                    fontSize = 18.sp,
+                    color = Color.DarkGray
+                )
             }
             Column {
                 Text(
@@ -442,7 +550,7 @@ private fun TransactionItem(name: String, subtitle: String, amount: String) {
             text = amount,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (amount.startsWith("+")) Color(0xFF2ECC71) else Color.Black
+            color = if (isIncome) Color(0xFF2ECC71) else Color.Black
         )
     }
 }

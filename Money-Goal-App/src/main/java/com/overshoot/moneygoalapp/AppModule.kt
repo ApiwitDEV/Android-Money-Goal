@@ -3,6 +3,7 @@ package com.overshoot.moneygoalapp
 import com.overshoot.feature.authentication.stateholder.SignInViewModel
 import com.overshoot.feature.authentication.stateholder.SignUpViewModel
 import com.overshoot.moneygoalapp.component.account.stateholder.AccountViewModel
+import com.overshoot.moneygoalapp.component.dashboard.DashboardViewModel
 import com.overshoot.moneygoalapp.component.home.stateholder.viewmodel.HomeGoalDetailViewModel
 import com.overshoot.moneygoalapp.component.home.stateholder.viewmodel.HomeTransactionViewModel
 import com.overshoot.moneygoalapp.component.notification.NotificationViewModel
@@ -38,4 +39,5 @@ val appModule = module {
     viewModelOf(::TransactionHistoryViewModel)
     viewModel { ScanBillViewModel(get()) }
     viewModelOf(::AccountViewModel)
+    viewModelOf(::DashboardViewModel)
 }

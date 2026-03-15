@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.overshoot.moneygoalapp.AppStateHolder
 import com.overshoot.moneygoalapp.component.account.AccountScreen
+import com.overshoot.moneygoalapp.component.dashboard.DashboardScreen
 import com.overshoot.moneygoalapp.component.home.ui.HomeScreen
 import com.overshoot.moneygoalapp.component.scanbill.stateholder.ScanBillViewModel
 import com.overshoot.moneygoalapp.component.scanbill.ui.ScanBillScreen
@@ -40,9 +41,9 @@ fun MainNavigationHost(
         ) {
             HomeScreen(
                 goToDashboard = {
-                    appStateHolder.navigateTo(AuthenticationNavigationRoute.Dashboard)
+                    appStateHolder.clearBackStackAndNavigateTo(MainNavigationRoute.TransactionHistory)
                 },
-                openGoalSheet =  openAddGoalSheet,
+                openGoalSheet = openAddGoalSheet,
                 goalPeriodList = listOf(),
                 successGoalList = listOf(),
                 failGoalList = listOf(),
@@ -63,6 +64,14 @@ fun MainNavigationHost(
             }
         ) {
             ScanBillScreen(scanBillViewModel = scanBillViewModel)
+        }
+
+        composable(
+            MainNavigationRoute.Analytics.name,
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() }
+        ) {
+            DashboardScreen()
         }
 
         composable(
