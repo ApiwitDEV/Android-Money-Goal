@@ -21,6 +21,7 @@ import com.overshoot.data.repository.CategoryRepositoryImpl
 import com.overshoot.data.repository.GoalRepository
 import com.overshoot.data.repository.TransactionRepository
 import com.overshoot.data.repository.TransactionRepositoryImpl
+import com.overshoot.data.repository.UserPreferencesRepository
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -49,4 +50,5 @@ val dataModule = module {
     single<CategoryRepository> { CategoryRepositoryImpl(get(),get()) }
     single<TransactionRepository> { TransactionRepositoryImpl(get(),get(),get()) }
     single<BillReceiptRepository> { BillReceiptRepositoryImpl(get(), get()) }
+    single { UserPreferencesRepository(androidContext()) }
 }

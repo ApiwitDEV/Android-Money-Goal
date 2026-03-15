@@ -4,6 +4,7 @@ enum class MainNavigationRoute {
 
     Home,
     ScanBill,
+    Analytics,
     TransactionHistory,
     Account
 

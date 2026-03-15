@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,9 +108,10 @@ fun MainScreen(
                     .navigationBarsPadding()
                     .height(64.dp)
                     .fillMaxWidth(),
+                containerColor = Color.White,
                 contentColor = Color.Gray,
                 content = {
-                    this.NavigationBarItem(
+                    NavigationBarItem(
                         selected = selected == MainNavigationRoute.Home,
                         onClick = {
                             selected = MainNavigationRoute.Home
@@ -118,11 +120,12 @@ fun MainScreen(
                         icon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.baseline_home_24),
-                                contentDescription = "home"
+                                contentDescription = "Home"
                             )
-                        }
+                        },
+                        label = { Text("Home") }
                     )
-                    this.NavigationBarItem(
+                    NavigationBarItem(
                         selected = selected == MainNavigationRoute.ScanBill,
                         onClick = {
                             selected = MainNavigationRoute.ScanBill
@@ -131,11 +134,26 @@ fun MainScreen(
                         icon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.baseline_document_scanner_24),
-                                contentDescription = "home"
+                                contentDescription = "Add"
                             )
-                        }
+                        },
+                        label = { Text("Add") }
                     )
-                    this.NavigationBarItem(
+                    NavigationBarItem(
+                        selected = selected == MainNavigationRoute.Analytics,
+                        onClick = {
+                            selected = MainNavigationRoute.Analytics
+                            appStateHolder.clearBackStackAndNavigateTo(MainNavigationRoute.Analytics)
+                        },
+                        icon = {
+                            Icon(
+                                painter = painterResource(id = R.drawable.baseline_history_24),
+                                contentDescription = "Analytics"
+                            )
+                        },
+                        label = { Text("Analytics") }
+                    )
+                    NavigationBarItem(
                         selected = selected == MainNavigationRoute.TransactionHistory,
                         onClick = {
                             selected = MainNavigationRoute.TransactionHistory
@@ -143,12 +161,13 @@ fun MainScreen(
                         },
                         icon = {
                             Icon(
-                                painter = painterResource(id = R.drawable.baseline_history_24),
-                                contentDescription = "history"
+                                painter = painterResource(id = R.drawable.baseline_document_scanner_24),
+                                contentDescription = "Search"
                             )
-                        }
+                        },
+                        label = { Text("Search") }
                     )
-                    this.NavigationBarItem(
+                    NavigationBarItem(
                         selected = selected == MainNavigationRoute.Account,
                         onClick = {
                             selected = MainNavigationRoute.Account
@@ -157,9 +176,10 @@ fun MainScreen(
                         icon = {
                             Icon(
                                 painter = painterResource(id = R.drawable.baseline_account_circle_24),
-                                contentDescription = "account"
+                                contentDescription = "Settings"
                             )
-                        }
+                        },
+                        label = { Text("Settings") }
                     )
                 }
             )
