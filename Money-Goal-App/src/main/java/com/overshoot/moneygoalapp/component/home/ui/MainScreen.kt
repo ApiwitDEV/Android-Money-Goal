@@ -84,7 +84,7 @@ fun MainScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize(),
-        containerColor = Color.Gray.copy(alpha = 0.1f),
+        containerColor = Color(0xFFF0F0F5),
         content = { paddingValues ->
             Box(
                 modifier = Modifier
